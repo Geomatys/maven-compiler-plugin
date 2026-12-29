@@ -130,7 +130,7 @@ final class SourceDirectory {
      * stands for the default, which is usually the runtime version), and therefore is considered versioned if
      * some non-null releases exist.
      *
-     * @see #completeIfVersioned(int)
+     * @see #completeIfVersioned(JavaRelease)
      */
     private boolean isVersioned;
 
@@ -196,8 +196,8 @@ final class SourceDirectory {
      *
      * @param baseVersion the Java release target by the non-versioned classes
      */
-    private void completeIfVersioned(int baseVersion) {
-        isVersioned = (release == null || release.feature() != baseVersion);
+    private void completeIfVersioned(JavaRelease baseVersion) {
+        isVersioned = !Objects.equals(release, baseVersion);
         if (isVersioned) {
             var hierarchy = (moduleName != null) ? DirectoryHierarchy.MODULE_SOURCE : DirectoryHierarchy.PACKAGE;
             outputDirectory = hierarchy.outputDirectoryForRelease(outputDirectory, release);
@@ -215,6 +215,22 @@ final class SourceDirectory {
     }
 
     /**
+     * Parses the given version string.
+     * This method parses the version with {@link Runtime.Version#parse(String)}.
+     * Therefore, for Java 8, the version shall be "8", not "1.8".
+     *
+     * @param version the version to parse, or null or empty if none
+     * @return the parsed version, or {@code null} if the given string was null or empty
+     * @throws UnsupportedVersionException if the version string cannot be parsed
+     */
+    private static JavaRelease parse(final String version) {
+        if (version == null || version.isBlank()) {
+            return null;
+        }
+        return JavaRelease.parse(version);
+    }
+
+    /**
      * Gets the list of source directories from the project manager.
      * The returned list includes only the directories that exist.
      *
@@ -225,7 +241,7 @@ final class SourceDirectory {
      */
     static List<SourceDirectory> fromProject(
             Stream<SourceRoot> compileSourceRoots, String defaultRelease, Path outputDirectory) {
-        var release = JavaRelease.parse(defaultRelease); // May be null.
+        var release = parse(defaultRelease); // May be null.
         var roots = new ArrayList<SourceDirectory>();
         compileSourceRoots.forEach((SourceRoot source) -> {
             Path directory = source.directory();
@@ -247,20 +263,11 @@ final class SourceDirectory {
                         outputFileKind));
             }
         });
-        var releases = roots.stream()
+        roots.stream()
                 .map((dir) -> dir.release)
                 .filter(Objects::nonNull)
-                .mapToInt(JavaRelease::feature)
-                .summaryStatistics();
-        if (releases.getCount() != 0) {
-            // The running JDK cannot tell us the default release of a newer compiler.
-            // Guessing it could put the wrong classes in the base directory.
-            if (releases.getCount() < roots.size() && releases.getMax() > JavaRelease.LATEST.feature()) {
-                throw new UnsupportedVersionException(
-                        "Specify a <targetVersion> for each source or set <release> when targeting a newer JDK.");
-            }
-            roots.forEach((dir) -> dir.completeIfVersioned(releases.getMin()));
-        }
+                .min(JavaRelease::compareTo)
+                .ifPresent((baseVersion) -> roots.forEach((dir) -> dir.completeIfVersioned(baseVersion)));
         return roots;
     }
 
@@ -277,7 +284,7 @@ final class SourceDirectory {
      */
     static List<SourceDirectory> fromPluginConfiguration(
             List<String> compileSourceRoots, String moduleName, String defaultRelease, Path outputDirectory) {
-        var release = JavaRelease.parse(defaultRelease); // May be null.
+        var release = parse(defaultRelease); // May be null.
         var roots = new ArrayList<SourceDirectory>(compileSourceRoots.size());
         for (String file : compileSourceRoots) {
             Path directory = Path.of(file);

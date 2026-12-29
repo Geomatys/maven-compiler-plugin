@@ -337,7 +337,7 @@ public class CompilerMojo extends AbstractCompilerMojo {
 
     /**
      * {@return the output directory of each target Java version}
-     * By convention, {@link JavaRelease#BASE} stands for the base version.
+     * {@link JavaRelease#BASE} stands for the base version.
      *
      * @throws IOException if this method needs to walk through directories and that operation failed
      *
@@ -358,15 +358,7 @@ public class CompilerMojo extends AbstractCompilerMojo {
                     path = outputDirectory;
                     version = JavaRelease.BASE;
                 } else {
-                    String name = path.getFileName().toString();
-                    try {
-                        version = new JavaRelease(Integer.parseInt(name));
-                        if (version.feature() < 0 || !version.toString().equals(name)) {
-                            throw new NumberFormatException(name);
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new CompilationFailureException("Invalid version number for " + path, e);
-                    }
+                    version = JavaRelease.parse(path.getFileName().toString());
                 }
                 if (paths.put(version, path) != null) {
                     throw new CompilationFailureException("Duplicated version number for " + path);

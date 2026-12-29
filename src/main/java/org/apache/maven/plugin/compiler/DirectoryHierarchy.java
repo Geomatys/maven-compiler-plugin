@@ -18,8 +18,6 @@
  */
 package org.apache.maven.plugin.compiler;
 
-import javax.lang.model.SourceVersion;
-
 import java.nio.file.Path;
 import java.util.Locale;
 
@@ -104,20 +102,9 @@ public enum DirectoryHierarchy {
      * @param release the release, or {@code null} for the default release
      * @return the directory for the classes of the specified version
      */
-    public Path outputDirectoryForReleases(Path outputDirectory, SourceVersion release) {
-        return outputDirectoryForRelease(outputDirectory, (release != null) ? JavaRelease.from(release) : null);
-    }
-
-    /**
-     * Returns the output directory even if the release is newer than the JDK running Maven.
-     *
-     * @param outputDirectory the base directory for compiled classes
-     * @param release the feature number, or {@code null} for the default release
-     * @return the directory for the classes of the specified version
-     */
     Path outputDirectoryForRelease(Path outputDirectory, JavaRelease release) {
         if (release == null) {
-            release = JavaRelease.from(SourceVersion.latestSupported());
+            release = JavaRelease.LATEST;
         }
         return outputDirectoryForReleases(outputDirectory).resolve(release.toString());
     }

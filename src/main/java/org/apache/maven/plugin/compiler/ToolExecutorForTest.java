@@ -218,9 +218,7 @@ class ToolExecutorForTest extends ToolExecutor {
                     logger.debug(e);
                     continue;
                 }
-                if (version != null) {
-                    addModuleDirectories(path, version, patchedModules);
-                }
+                addModuleDirectories(path, version, patchedModules);
             }
         }
         /*

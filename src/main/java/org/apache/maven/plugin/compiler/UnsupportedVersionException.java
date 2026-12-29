@@ -19,8 +19,9 @@
 package org.apache.maven.plugin.compiler;
 
 /**
- * Thrown when the source cannot be compiled because it required a Java version
- * higher than the current runtime.
+ * Thrown when the source cannot be compiled because the specified Java version is not supported.
+ * It may be because the specified version is higher than the runtime version,
+ * or because it cannot be parsed.
  *
  * @author Martin Desruisseaux
  */

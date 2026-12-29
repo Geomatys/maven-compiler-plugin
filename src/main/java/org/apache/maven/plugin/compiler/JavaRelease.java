@@ -21,17 +21,34 @@ package org.apache.maven.plugin.compiler;
 import javax.lang.model.SourceVersion;
 
 /**
- * A Java release, independent of the JDK running Maven.
+ * A Java version number. This is similar to the stdandard {@link SourceVersion} enumeration,
+ * except that it is not limited to the range of values known by the JVM on which Maven is running.
  * A forked compiler may support a release for which that JDK has no {@link SourceVersion} constant.
  *
  * @param feature the Java feature number, or zero for the base directory of a multi-release build
  */
 record JavaRelease(int feature) implements Comparable<JavaRelease> {
-    /** Key for the base directory when scanning existing class files. */
+    /**
+     * Key for the base directory when scanning existing class files.
+     */
     static final JavaRelease BASE = new JavaRelease(0);
 
-    /** Key for grouping source roots without an explicit release. */
+    /**
+     * Key for grouping source roots without an explicit release.
+     */
     static final JavaRelease LATEST = from(SourceVersion.latest());
+
+    /**
+     * Creates a new record for a Java release.
+     *
+     * @param feature the Java feature version number
+     */
+    JavaRelease(int feature) {
+        if (feature < 0) {
+            throw new UnsupportedVersionException("Invalid version number: " + feature);
+        }
+        this.feature = feature;
+    }
 
     /**
      * Converts a version from the Java tools API to its feature number.
@@ -42,7 +59,7 @@ record JavaRelease(int feature) implements Comparable<JavaRelease> {
     }
 
     /**
-     * Parses a release supplied in the build, leaving support for it to the selected compiler.
+     * Parses a Java version number.
      * For Java 8, the version shall be "8", not "1.8".
      *
      * @param version the version to parse, or null or empty if none
@@ -60,13 +77,20 @@ record JavaRelease(int feature) implements Comparable<JavaRelease> {
         }
     }
 
+    /**
+     * Compares this version with another version for order.
+     *
+     * @param other the other version to compare to
+     * @return negative if the version is before {@code other}, positive if after, or 0 if equal
+     */
     @Override
     public int compareTo(JavaRelease other) {
         return Integer.compare(feature, other.feature);
     }
 
     /**
-     * {@return the value for the {@code --release} option or a versioned directory name}
+     * {@return the value for the {@code --release} option}
+     * This is also the directory name in {@code META-INF/versions/}.
      */
     @Override
     public String toString() {

@@ -349,7 +349,7 @@ public class CompilerMojoTestCase {
     }
 
     /**
-     * A multi-release build needs an unambiguous output directory for each release.
+     * Verifies that the plugin accepts a multi-release build with a release newer than the running JVM.
      */
     @Test
     public void testMultiReleaseNewerThanRunningJdk(@TempDir Path directory) throws IOException {
@@ -363,13 +363,9 @@ public class CompilerMojoTestCase {
         doReturn(Optional.of(version)).when(base).targetVersion();
 
         Path output = directory.resolve("classes");
-        var failure = assertThrows(
-                UnsupportedVersionException.class,
-                () -> SourceDirectory.fromProject(Stream.of(base, other), null, output));
-        assertTrue(failure.getMessage().contains("<targetVersion>"));
-
         String release = Integer.toString(feature + 1);
         var roots = SourceDirectory.fromProject(Stream.of(base, other), release, output);
+        assertEquals(2, roots.size());
         assertEquals(output, roots.get(0).getOutputDirectory());
         assertEquals(
                 output.resolve("META-INF/versions").resolve(release),
